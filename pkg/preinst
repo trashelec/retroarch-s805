@@ -1,0 +1,11 @@
+#!/bin/sh
+# tvbox-s805-retroarch preinst: move Debian's retroarch binary aside (dpkg-divert),
+# so this package's build takes its place. Removing the package puts it back.
+set -e
+BIN=/usr/bin/retroarch
+case "$1" in
+install|upgrade)
+	dpkg-divert --package tvbox-s805-retroarch --add --rename --divert "$BIN.debian" "$BIN"
+	;;
+esac
+exit 0

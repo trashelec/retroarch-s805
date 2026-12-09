@@ -1,0 +1,95 @@
+Subject: [PATCH] KMS: ARGB8888-only scanout plane (Amlogic Meson8/8b)
+
+On the Amlogic S805 (Meson8b) with a mainline kernel the only 32-bit plane
+format is ARGB8888: the OSD has no way to ignore the X byte, so XRGB8888 is
+not offered and drmModeAddFB(depth 24) fails ("Failed to create FB").
+
+Register the same buffer as ARGB8888 when XRGB8888 is refused. The display
+then blends the frame by its alpha channel, which the menu, the cores and the
+shaders never meant as transparency (dark outlines on every edge), so the
+alpha channel is set to 1 right before each swap, keeping the GL state.
+Nothing changes where XRGB8888 works.
+
+---
+--- a/gfx/drivers_context/drm_ctx.c
++++ b/gfx/drivers_context/drm_ctx.c
+@@ -112,6 +112,10 @@
+ } hdmi_timings_t;
+ 
+ static enum gfx_ctx_api drm_api           = GFX_CTX_NONE;
++/* The scanout plane only takes ARGB8888 (Amlogic Meson8/8b: the OSD has no
++ * way to ignore the X byte), so the framebuffer is registered as ARGB and its
++ * alpha channel has to be kept at 1 (see drm_fill_alpha). */
++static bool drm_fb_argb                   = false;
+ static drmModeModeInfo gfx_ctx_crt_switch_mode;
+ static bool switch_mode                   = false;
+ 
+@@ -456,7 +460,20 @@
+    ret = drmModeAddFB(g_drm_fd, width, height, 24, 32,
+          stride, handle, &fb->fb_id);
+    if (ret < 0)
+-      goto error;
++   {
++      /* No XRGB8888 on the plane: same buffer as ARGB8888 */
++      uint32_t handles[4] = { handle, 0, 0, 0 };
++      uint32_t pitches[4] = { stride, 0, 0, 0 };
++      uint32_t offsets[4] = { 0, 0, 0, 0 };
++
++      ret = drmModeAddFB2(g_drm_fd, width, height, GBM_FORMAT_ARGB8888,
++            handles, pitches, offsets, &fb->fb_id, 0);
++      if (ret < 0)
++         goto error;
++      if (!drm_fb_argb)
++         RARCH_LOG("[KMS]: No XRGB8888 scanout, using ARGB8888 with opaque alpha.\n");
++      drm_fb_argb = true;
++   }
+ 
+    gbm_bo_set_user_data(bo, fb, drm_fb_destroy_callback);
+    return fb;
+@@ -563,6 +580,37 @@
+    return false;
+ }
+ 
++/* With an ARGB8888 framebuffer the display blends by its alpha channel, but
++ * the frame was drawn for an opaque XRGB8888 one: menu, cores and shaders
++ * leave any alpha there, and the edges show up dark. Set the whole alpha
++ * channel to 1 just before the swap, keeping the GL state. */
++static void drm_fill_alpha(void)
++{
++#if defined(HAVE_OPENGL) || defined(HAVE_OPENGLES)
++   GLboolean mask[4];
++   GLfloat clear[4];
++   GLboolean scissor;
++
++   if (!drm_fb_argb ||
++         (drm_api != GFX_CTX_OPENGL_API && drm_api != GFX_CTX_OPENGL_ES_API))
++      return;
++
++   glGetBooleanv(GL_COLOR_WRITEMASK, mask);
++   glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
++   scissor = glIsEnabled(GL_SCISSOR_TEST);
++
++   glDisable(GL_SCISSOR_TEST);
++   glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
++   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
++   glClear(GL_COLOR_BUFFER_BIT);
++
++   glColorMask(mask[0], mask[1], mask[2], mask[3]);
++   glClearColor(clear[0], clear[1], clear[2], clear[3]);
++   if (scissor)
++      glEnable(GL_SCISSOR_TEST);
++#endif
++}
++
+ static void gfx_ctx_drm_swap_buffers(void *data)
+ {
+    gfx_ctx_drm_data_t        *drm = (gfx_ctx_drm_data_t*)data;
+@@ -599,6 +647,8 @@
+       egl_bind_hw_render(&drm->egl, true);
+    }
+ 
++   drm_fill_alpha();
++
+ #ifdef HAVE_EGL
+    egl_swap_buffers(&drm->egl);
+ #endif

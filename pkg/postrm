@@ -1,0 +1,10 @@
+#!/bin/sh
+# tvbox-s805-retroarch postrm: give Debian's retroarch binary back.
+set -e
+BIN=/usr/bin/retroarch
+case "$1" in
+remove|purge|abort-install|abort-upgrade)
+	dpkg-divert --package tvbox-s805-retroarch --remove --rename --divert "$BIN.debian" "$BIN"
+	;;
+esac
+exit 0

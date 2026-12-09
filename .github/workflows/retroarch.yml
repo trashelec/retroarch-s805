@@ -1,0 +1,27 @@
+name: retroarch (armhf nativo, trixie)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: armhf nativo? (frota mista; senao qemu)
+        run: |
+          uname -a
+          if docker run --rm --platform linux/arm/v7 debian:trixie true; then echo nativo
+          else docker run --rm --privileged tonistiigi/binfmt --install arm; fi
+      - name: Build no container armhf
+        run: |
+          docker run --rm --platform linux/arm/v7 -v $PWD:/w debian:trixie sh /w/build.sh
+          sudo chown -R $(id -u) out || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvbox-s805-retroarch
+          path: out/*.deb
