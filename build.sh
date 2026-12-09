@@ -6,7 +6,8 @@
 #   CAIXA=gxl:  arm64, tvbox-gxl-retroarch, so OpenGL ES (--disable-opengl):
 #     o arm64 do Debian liga tambem o OpenGL de desktop, as chamadas gl* iam
 #     para a libGL do glvnd, que nao ve o contexto EGL da libmali
-#     (glGetString nulo, "GLSL stock programs failed to compile")
+#     (glGetString nulo, "GLSL stock programs failed to compile");
+#     sem Qt tambem: o Qt5 arm64 do Debian puxa a libGL (OpenGL de desktop)
 set -eux
 CAIXA=${CAIXA:-s805}
 VER=1.20.0+dfsg-2
@@ -30,8 +31,11 @@ for p in $R/patches/*.patch; do
 done
 grep -n "drm_fill_alpha();" gfx/drivers_context/drm_ctx.c
 if [ "$CAIXA" = gxl ]; then
-  sed -i 's/^\(\tCONFIG_EXTRA_FLAGS=--disable-cg --enable-opengles\)$/\1 --disable-opengl/' debian/rules
-  grep -n "disable-opengl" debian/rules
+  # sem a interface Qt: o Qt5 do Debian arm64 e de OpenGL de desktop e puxa a
+  # libGL do glvnd, que vem antes da libmali na busca de simbolos (o
+  # libGLESv2.so.2 da caixa e o gbm-shim, que delega a libmali)
+  sed -i 's/^\(\tCONFIG_EXTRA_FLAGS=--disable-cg --enable-opengles\)$/\1 --disable-opengl --disable-qt/' debian/rules
+  grep -n "disable-opengl --disable-qt" debian/rules
 fi
 
 export DEB_BUILD_OPTIONS="nocheck parallel=$(nproc)"
