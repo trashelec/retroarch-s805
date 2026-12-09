@@ -13,7 +13,17 @@ Nothing changes where XRGB8888 works.
 ---
 --- a/gfx/drivers_context/drm_ctx.c
 +++ b/gfx/drivers_context/drm_ctx.c
-@@ -112,6 +112,10 @@
+@@ -50,6 +50,9 @@
+ #endif
+ 
+ #include "../common/gl_common.h"
++#if defined(HAVE_OPENGL) || defined(HAVE_OPENGLES)
++#include <glsym/glsym.h>
++#endif
+ 
+ #ifdef HAVE_OPENGLES
+ 
+@@ -112,6 +115,10 @@
  } hdmi_timings_t;
  
  static enum gfx_ctx_api drm_api           = GFX_CTX_NONE;
@@ -24,7 +34,7 @@ Nothing changes where XRGB8888 works.
  static drmModeModeInfo gfx_ctx_crt_switch_mode;
  static bool switch_mode                   = false;
  
-@@ -456,7 +460,20 @@
+@@ -456,7 +463,20 @@
     ret = drmModeAddFB(g_drm_fd, width, height, 24, 32,
           stride, handle, &fb->fb_id);
     if (ret < 0)
@@ -46,7 +56,7 @@ Nothing changes where XRGB8888 works.
  
     gbm_bo_set_user_data(bo, fb, drm_fb_destroy_callback);
     return fb;
-@@ -563,6 +580,37 @@
+@@ -563,6 +583,37 @@
     return false;
  }
  
@@ -84,7 +94,7 @@ Nothing changes where XRGB8888 works.
  static void gfx_ctx_drm_swap_buffers(void *data)
  {
     gfx_ctx_drm_data_t        *drm = (gfx_ctx_drm_data_t*)data;
-@@ -599,6 +647,8 @@
+@@ -599,6 +650,8 @@
        egl_bind_hw_render(&drm->egl, true);
     }
  
