@@ -27,7 +27,7 @@ P=/b/pkg
 BIN=/usr/bin/retroarch
 mkdir -p $P/DEBIAN $P/usr/lib/tvbox-s805-retroarch
 dpkg-deb -x /b/retroarch_*_armhf.deb /b/x
-install -m 0755 /b/x$BIN $P$BIN
+install -D -m 0755 /b/x$BIN $P$BIN
 cp $R/patches/*.patch $P/usr/lib/tvbox-s805-retroarch/
 for s in preinst postrm; do install -m 0755 $R/pkg/$s $P/DEBIAN/$s; done
 V="1.20.0+s805.$(cd $R && ls patches | wc -l)"
