@@ -1,4 +1,4 @@
-name: retroarch (armhf nativo, trixie)
+name: retroarch (S805 armhf + S905W arm64, trixie)
 
 on:
   workflow_dispatch:
@@ -10,18 +10,28 @@ jobs:
   build:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - caixa: s805
+            platform: linux/arm/v7
+            pkg: tvbox-s805-retroarch
+          - caixa: gxl
+            platform: linux/arm64
+            pkg: tvbox-gxl-retroarch
     steps:
       - uses: actions/checkout@v4
-      - name: armhf nativo? (frota mista; senao qemu)
+      - name: container ${{ matrix.platform }} nativo? (frota mista; senao qemu)
         run: |
           uname -a
-          if docker run --rm --platform linux/arm/v7 debian:trixie true; then echo nativo
+          if docker run --rm --platform ${{ matrix.platform }} debian:trixie true; then echo nativo
           else docker run --rm --privileged tonistiigi/binfmt --install arm; fi
-      - name: Build no container armhf
+      - name: Build no container
         run: |
-          docker run --rm --platform linux/arm/v7 -v $PWD:/w debian:trixie sh /w/build.sh
+          docker run --rm --platform ${{ matrix.platform }} -e CAIXA=${{ matrix.caixa }} -v $PWD:/w debian:trixie sh /w/build.sh
           sudo chown -R $(id -u) out || true
       - uses: actions/upload-artifact@v4
         with:
-          name: tvbox-s805-retroarch
+          name: ${{ matrix.pkg }}
           path: out/*.deb

@@ -25,3 +25,11 @@ nada, quem desenha na tela é o RetroArch.
 Nada é compilado localmente; tudo sai do GitHub Actions.
 
 Depende de `tvbox-s805-drivers` (libmali + gbm-shim) do tvbox-wrapfirst.
+
+## S905W/S905X (arm64): `tvbox-gxl-retroarch`
+
+O mesmo fonte, com `CAIXA=gxl`: só OpenGL ES (`--disable-opengl` no
+`debian/rules`). O arm64 do Debian liga também o OpenGL de desktop, e as
+chamadas `gl*` iam para a `libGL` do glvnd, que não vê o contexto EGL da
+libmali (`glGetString` nulo, "GLSL stock programs failed to compile"). O plano
+do GXL aceita XRGB, então o `patches/0001` fica inerte ali.
