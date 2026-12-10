@@ -52,7 +52,8 @@ for s in preinst postrm; do
   sed "s/tvbox-s805-retroarch/$PKG/g" $R/pkg/$s > $P/DEBIAN/$s
   chmod 0755 $P/DEBIAN/$s
 done
-V="1.20.0+$CAIXA.$(cd $R && ls patches | wc -l)"
+# r2: depends on the source version, so Debian's binNMUs (+b1) satisfy it
+V="1.20.0+$CAIXA.$(cd $R && ls patches | wc -l)r2"
 if [ "$CAIXA" = gxl ]; then
   DESC="RetroArch for the S905W/S905X: OpenGL ES only
  Debian's RetroArch $VER, untouched, with only /usr/bin/retroarch replaced
@@ -70,7 +71,7 @@ Package: $PKG
 Version: $V
 Architecture: $ARCH
 Maintainer: tvbox-wrapfirst
-Depends: retroarch (= $VER), $DRV
+Depends: retroarch (>= $VER), retroarch (<< ${VER%-*}-3~), $DRV
 Description: $DESC
 EOF
 mkdir -p $R/out
