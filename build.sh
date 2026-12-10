@@ -15,6 +15,9 @@ R=/w
 case $CAIXA in
 s805) ARCH=armhf PKG=tvbox-s805-retroarch DRV=tvbox-s805-drivers ;;
 gxl)  ARCH=arm64 PKG=tvbox-gxl-retroarch  DRV=tvbox-gxl-drivers ;;
+# rk322x: the same armhf build as the S805 (the ARGB patch is harmless on the
+# RK322x VOP, tested there), packed against the RK322x driver package
+rk322x) ARCH=armhf PKG=tvbox-rk322x-retroarch DRV=tvbox-rk322x-drivers ;;
 *) echo "CAIXA desconhecida: $CAIXA" >&2; exit 2 ;;
 esac
 export DEBIAN_FRONTEND=noninteractive
@@ -59,6 +62,11 @@ if [ "$CAIXA" = gxl ]; then
  Debian's RetroArch $VER, untouched, with only /usr/bin/retroarch replaced
  (dpkg-divert) by a build of the same source without desktop OpenGL, so its
  GL calls reach libmali (GLES) instead of glvnd's libGL."
+elif [ "$CAIXA" = rk322x ]; then
+  DESC="RetroArch for the RK322x: KMS with the vendor Mali-400
+ Debian's RetroArch $VER, untouched, with only /usr/bin/retroarch replaced
+ (dpkg-divert) by the same armhf build as tvbox-s805-retroarch (its small KMS
+ patch keeps the framebuffer opaque; harmless on the RK322x VOP)."
 else
   DESC="RetroArch for the S805 (MXQ): KMS on an ARGB8888-only plane
  Debian's RetroArch $VER, untouched, with only /usr/bin/retroarch replaced

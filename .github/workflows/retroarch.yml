@@ -20,6 +20,9 @@ jobs:
           - caixa: gxl
             platform: linux/arm64
             pkg: tvbox-gxl-retroarch
+          - caixa: rk322x
+            platform: linux/arm/v7
+            pkg: tvbox-rk322x-retroarch
     steps:
       - uses: actions/checkout@v4
       - name: container ${{ matrix.platform }} nativo? (frota mista; senao qemu)
